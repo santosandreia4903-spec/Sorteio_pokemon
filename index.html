@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorteio Pokémon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <button
+    type="button"
+    class="nav-menu-btn"
+    id="nav-menu-btn"
+    aria-label="Abrir lista de sorteados"
+    aria-expanded="false"
+    aria-controls="nav-drawer"
+  >
+    <span class="nav-menu-icon" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+    <span class="nav-menu-badge hidden" id="nav-menu-badge">0</span>
+  </button>
+
+  <div class="nav-overlay" id="nav-overlay" aria-hidden="true"></div>
+  <nav class="nav-drawer" id="nav-drawer" aria-label="Lista de sorteados" aria-hidden="true">
+    <div class="nav-drawer-header">
+      <div>
+        <h2>Sorteados</h2>
+        <p class="nav-drawer-sub" id="nav-drawer-count">0 capturas</p>
+      </div>
+      <button type="button" class="nav-close" id="nav-close" aria-label="Fechar menu">×</button>
+    </div>
+    <ul class="drawer-history-list" id="drawer-history-list"></ul>
+    <p class="drawer-empty" id="drawer-history-empty">Nenhum sorteio realizado ainda.</p>
+    <div class="nav-drawer-export">
+      <p class="export-label">Exportar resultados</p>
+      <div class="export-btns">
+        <button type="button" class="btn btn-export btn-export-wa" id="btn-export-whatsapp">WhatsApp</button>
+        <button type="button" class="btn btn-export" id="btn-export-copy">Copiar</button>
+        <button type="button" class="btn btn-export" id="btn-export-print">PDF / Imprimir</button>
+      </div>
+    </div>
+    <div class="nav-drawer-footer">
+      <button type="button" class="btn btn-ghost btn-reset-draws" id="btn-reset-draws" disabled>
+        Reiniciar sorteios
+      </button>
+    </div>
+  </nav>
+
+  <button
+    type="button"
+    class="btn-presentation"
+    id="btn-presentation"
+    aria-pressed="false"
+    title="Tela cheia para projetor ou TV"
+  >
+    Modo apresentação
+  </button>
+
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div id="print-area" class="print-area" aria-hidden="true"></div>
+
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <main class="app">
+    <header class="hero">
+      <div class="hero-badge">⚡ Gotta catch 'em all</div>
+      <h1>Sorteio <span class="gradient-text">Pokémon</span></h1>
+      <p class="hero-sub">Chacoalhe a Pokébola no campo, arremesse e veja os sorteados no menu ☰</p>
+    </header>
+
+    <section class="card card-config">
+      <h2>Configuração</h2>
+      <label class="config-toggle">
+        <input type="checkbox" id="no-repeat" checked disabled />
+        <span class="toggle-ui" aria-hidden="true"></span>
+        <span class="config-label">
+          <strong>Não repetir sorteados</strong>
+          <small>Cada pessoa só é sorteada uma vez até reiniciar</small>
+        </span>
+      </label>
+      <p class="hint config-stats" id="remaining-hint">—</p>
+      <div class="config-options">
+        <label class="config-option">
+          <input type="checkbox" id="opt-sound" checked />
+          <span>Sons do jogo</span>
+        </label>
+        <label class="config-option">
+          <input type="checkbox" id="opt-vibrate" checked />
+          <span>Vibração ao capturar</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- CARD UNIFICADO: Participantes + Turmas -->
+    <section class="card card-participantes">
+
+      <!-- Linha superior: título + ações -->
+      <div class="part-top">
+        <div class="part-title-group">
+          <h2>Participantes &amp; Turmas</h2>
+          <p class="part-sub">Adicione nomes, organize em turmas e carregue no sorteio</p>
+        </div>
+        <button type="button" class="btn btn-nova-turma" id="btn-nova-turma">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Nova turma
+        </button>
+      </div>
+
+      <!-- Formulário de adicionar participante -->
+      <form id="form-add" class="add-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            type="text"
+            id="name-input"
+            placeholder="Nome do treinador..."
+            maxlength="80"
+            required
+          />
+          <button type="submit" class="btn btn-add" aria-label="Adicionar nome">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            Adicionar
+          </button>
+        </div>
+      </form>
+
+      <!-- Barra de info + ações rápidas -->
+      <div class="part-meta">
+        <p class="hint" id="count-hint">0 participantes cadastrados</p>
+        <div class="part-meta-actions">
+          <button type="button" class="btn btn-save-as-turma" id="btn-save-as-turma" disabled title="Salvar participantes atuais como nova turma">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Salvar como turma
+          </button>
+          <button type="button" class="btn btn-ghost btn-clear" id="btn-clear" disabled>Limpar lista</button>
+        </div>
+      </div>
+
+      <!-- Divisor Turmas -->
+      <div class="part-divider">
+        <div class="part-divider-line"></div>
+        <span class="part-divider-label">Turmas salvas</span>
+        <div class="part-divider-line"></div>
+      </div>
+
+      <!-- Lista de turmas -->
+      <div class="turmas-container" id="turmas-container"></div>
+      <p class="turmas-empty" id="turmas-empty">
+        Nenhuma turma ainda &mdash; clique em <strong>Nova turma</strong> para criar!
+      </p>
+
+    </section>
+
+    <section class="card card-arena" id="card-arena">
+      <h2>Arena de captura</h2>
+      <p class="arena-instruction" id="arena-instruction">
+        Mova e chacoalhe a Pokébola no campo, depois arremesse nos Pokémon!
+      </p>
+
+      <div class="arena-stack">
+        <div class="arena-targets" id="arena-targets">
+          <div class="targets-label" id="throw-target">Zona dos Pokémon — arremesse aqui!</div>
+          <div class="pokemon-slots" id="pokemon-slots" aria-live="polite">
+            <div class="slot" data-slot="0">
+              <div class="slot-sprite-wrap">
+                <img class="slot-sprite" src="" alt="" width="96" height="96" />
+              </div>
+              <p class="slot-name">—</p>
+            </div>
+            <div class="slot" data-slot="1">
+              <div class="slot-sprite-wrap">
+                <img class="slot-sprite" src="" alt="" width="96" height="96" />
+              </div>
+              <p class="slot-name">—</p>
+            </div>
+            <div class="slot" data-slot="2">
+              <div class="slot-sprite-wrap">
+                <img class="slot-sprite" src="" alt="" width="96" height="96" />
+              </div>
+              <p class="slot-name">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="throw-field" id="throw-field">
+          <div class="field-scene" aria-hidden="true">
+            <div class="scene-sky"></div>
+            <div class="scene-sun"></div>
+            <div class="scene-cloud scene-cloud-1"></div>
+            <div class="scene-cloud scene-cloud-2"></div>
+            <div class="scene-cloud scene-cloud-3"></div>
+            <svg class="scene-cityscape" viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="bldg-a" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7c9ec8"/><stop offset="100%" stop-color="#4a6a94"/>
+                </linearGradient>
+                <linearGradient id="bldg-b" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f4a96a"/><stop offset="100%" stop-color="#c97a45"/>
+                </linearGradient>
+                <linearGradient id="bldg-c" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#a8d4a0"/><stop offset="100%" stop-color="#6b9e62"/>
+                </linearGradient>
+                <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e85d5d"/><stop offset="100%" stop-color="#b91c1c"/>
+                </linearGradient>
+              </defs>
+              <rect x="0" y="120" width="800" height="80" fill="#5a8f5a" opacity="0.5"/>
+              <rect x="30" y="70" width="55" height="90" fill="url(#bldg-b)" rx="2"/>
+              <polygon points="30,70 57,40 85,70" fill="url(#roof)"/>
+              <rect x="38" y="95" width="14" height="18" fill="#ffe9a8" opacity="0.9" rx="1"/>
+              <rect x="58" y="88" width="14" height="14" fill="#ffe9a8" opacity="0.7" rx="1"/>
+              <rect x="110" y="50" width="70" height="110" fill="url(#bldg-a)" rx="3"/>
+              <rect x="125" y="68" width="18" height="22" fill="#c5e3ff" opacity="0.85" rx="1"/>
+              <rect x="150" y="68" width="18" height="22" fill="#c5e3ff" opacity="0.85" rx="1"/>
+              <rect x="125" y="98" width="18" height="22" fill="#c5e3ff" opacity="0.7" rx="1"/>
+              <rect x="150" y="98" width="18" height="22" fill="#c5e3ff" opacity="0.7" rx="1"/>
+              <rect x="200" y="85" width="48" height="75" fill="url(#bldg-c)" rx="2"/>
+              <polygon points="200,85 224,55 248,85" fill="#5cb85c"/>
+              <rect x="210" y="100" width="12" height="14" fill="#fff8dc" opacity="0.85" rx="1"/>
+              <rect x="228" y="100" width="12" height="14" fill="#fff8dc" opacity="0.85" rx="1"/>
+              <rect x="270" y="35" width="85" height="125" fill="url(#bldg-a)" rx="4"/>
+              <rect x="285" y="55" width="20" height="25" fill="#d4ebff" rx="1"/>
+              <rect x="315" y="55" width="20" height="25" fill="#d4ebff" rx="1"/>
+              <rect x="285" y="90" width="20" height="25" fill="#d4ebff" opacity="0.8" rx="1"/>
+              <rect x="315" y="90" width="20" height="25" fill="#d4ebff" opacity="0.8" rx="1"/>
+              <rect x="375" y="75" width="60" height="85" fill="url(#bldg-b)" rx="2"/>
+              <polygon points="375,75 405,45 435,75" fill="url(#roof)"/>
+              <rect x="388" y="95" width="16" height="18" fill="#fff3c4" rx="1"/>
+              <rect x="410" y="95" width="16" height="18" fill="#fff3c4" rx="1"/>
+              <rect x="455" y="60" width="65" height="100" fill="url(#bldg-c)" rx="3"/>
+              <rect x="470" y="78" width="16" height="20" fill="#f0ffe0" rx="1"/>
+              <rect x="492" y="78" width="16" height="20" fill="#f0ffe0" rx="1"/>
+              <rect x="540" y="80" width="52" height="80" fill="url(#bldg-b)" rx="2"/>
+              <polygon points="540,80 566,52 592,80" fill="#e07b54"/>
+              <rect x="600" y="45" width="75" height="115" fill="url(#bldg-a)" rx="3"/>
+              <rect x="618" y="65" width="18" height="22" fill="#b8dcff" rx="1"/>
+              <rect x="645" y="65" width="18" height="22" fill="#b8dcff" rx="1"/>
+              <rect x="618" y="95" width="18" height="22" fill="#b8dcff" opacity="0.75" rx="1"/>
+              <rect x="690" y="72" width="58" height="88" fill="url(#bldg-c)" rx="2"/>
+              <polygon points="690,72 719,42 748,72" fill="#4ade80"/>
+              <rect x="702" y="92" width="14" height="16" fill="#ffffe0" rx="1"/>
+              <rect x="722" y="92" width="14" height="16" fill="#ffffe0" rx="1"/>
+              <ellipse cx="120" cy="165" rx="35" ry="12" fill="#3d7a3d" opacity="0.6"/>
+              <ellipse cx="400" cy="168" rx="50" ry="14" fill="#3d7a3d" opacity="0.5"/>
+              <ellipse cx="620" cy="162" rx="40" ry="11" fill="#3d7a3d" opacity="0.55"/>
+            </svg>
+            <div class="scene-hills"></div>
+            <div class="scene-grass-far"></div>
+            <div class="scene-grass-near"></div>
+            <div class="scene-grass-texture"></div>
+          </div>
+          <div class="field-arrows" id="field-arrows" aria-hidden="true">
+            <span>↑</span><span>↑</span><span>↑</span>
+          </div>
+          <div class="field-ui">
+            <div class="shake-meter-wrap">
+              <span class="shake-label">Energia</span>
+              <div class="shake-meter">
+                <div class="shake-meter-fill" id="shake-meter-fill"></div>
+              </div>
+            </div>
+            <p class="field-hint" id="pokeball-hint">Segure a Pokébola e chacoalhe no campo</p>
+          </div>
+          <div
+            class="pokeball-draggable"
+            id="pokeball"
+            role="button"
+            tabindex="0"
+            aria-label="Pokébola — mova, chacoalhe e arremesse"
+          >
+            <div class="pokeball" id="pokeball-visual">
+              <div class="pokeball-half pokeball-top">
+                <div class="pokeball-shine"></div>
+              </div>
+              <div class="pokeball-band">
+                <div class="pokeball-button-outer">
+                  <div class="pokeball-button-inner"></div>
+                </div>
+              </div>
+              <div class="pokeball-half pokeball-bottom"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-reveal hidden" id="arena-reveal">
+        <div class="reveal-burst" aria-hidden="true"></div>
+        <div class="reveal-pokeball open" id="reveal-pokeball">
+          <div class="pokeball-half pokeball-top reveal-top"></div>
+          <div class="pokeball-band reveal-band"></div>
+          <div class="pokeball-half pokeball-bottom reveal-bottom"></div>
+          <div class="reveal-light" aria-hidden="true"></div>
+        </div>
+        <div class="capture-result" id="capture-result">
+          <p class="capture-tag">Capturado!</p>
+          <img class="capture-pokemon-img" id="capture-pokemon-img" src="" alt="" />
+          <h3 class="capture-pokemon-name" id="capture-pokemon-name"></h3>
+          <p class="capture-trainer-label">Treinador sorteado</p>
+          <p class="capture-trainer-name" id="capture-trainer-name"></p>
+          <p class="capture-datetime" id="capture-datetime"></p>
+          <button type="button" class="btn-dismiss-reveal" id="btn-dismiss-reveal">Continuar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-list">
+      <div class="list-header">
+        <h2>Lista ativa</h2>
+      </div>
+      <ul class="name-list" id="name-list"></ul>
+      <p class="empty-state" id="empty-state">
+        Adicione participantes acima ou carregue uma turma!
+      </p>
+    </section>
+  </main>
+
+  <!-- MODAL TURMA -->
+  <div class="modal-turma-overlay" id="modal-turma-overlay" aria-hidden="true"></div>
+  <div class="modal-turma" id="modal-turma" role="dialog" aria-modal="true" aria-labelledby="modal-turma-title" aria-hidden="true">
+    <div class="modal-turma-header">
+      <h3 id="modal-turma-title">Nova turma</h3>
+      <button type="button" class="modal-turma-close" id="btn-cancelar-turma" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-turma-body">
+      <label class="modal-field-label" for="input-turma-name">Nome da turma</label>
+      <input
+        type="text"
+        id="input-turma-name"
+        class="modal-turma-name-input"
+        placeholder="Ex: 3ºX, 2ºA, Grupo Verde..."
+        maxlength="60"
+      />
+
+      <div class="modal-membros-header">
+        <label class="modal-field-label" for="turma-membro-input">Membros</label>
+        <span class="turma-membros-count" id="turma-membros-count">Nenhum membro ainda</span>
+      </div>
+      <form id="turma-membros-form" class="modal-membros-form" autocomplete="off">
+        <input
+          type="text"
+          id="turma-membro-input"
+          placeholder="Nome do aluno..."
+          maxlength="80"
+        />
+        <button type="submit" class="btn btn-add-membro" aria-label="Adicionar membro">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+
+      <!-- Chips: adicionar da lista ativa (fixo acima da lista) -->
+      <div class="modal-chips-section" id="modal-chips-section">
+        <div class="modal-chips-header">
+          <span class="modal-chips-label">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Da lista ativa — clique para adicionar
+          </span>
+          <button type="button" class="btn-add-all-chips" id="btn-add-all-chips">+ Todos</button>
+        </div>
+        <div class="modal-chips" id="modal-chips"></div>
+      </div>
+
+      <ul class="turma-membros-list" id="turma-membros-list"></ul>
+    </div>
+    <div class="modal-turma-footer">
+      <button type="button" class="btn btn-ghost" id="btn-cancelar-turma-footer" onclick="document.getElementById('btn-cancelar-turma').click()">Cancelar</button>
+      <button type="button" class="btn btn-salvar-turma" id="btn-salvar-turma">Salvar turma</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p class="footer-credit">
+      Desenvolvido por <strong>Giovanne Santos</strong> — aluno do 3ºY, Escola do CEMEP
+    </p>
+    <p>Dados salvos em JSON no navegador · Imagens via PokeAPI</p>
+    <div class="footer-data-actions">
+      <button type="button" class="btn btn-ghost btn-footer-data" id="btn-export-json">Exportar JSON</button>
+      <button type="button" class="btn btn-ghost btn-footer-data" id="btn-import-json">Importar JSON</button>
+      <input type="file" id="input-import-json" accept=".json,application/json" class="sr-only" aria-hidden="true" tabindex="-1" />
+    </div>
+  </footer>
+
+  <script src="data-storage.js"></script>
+  <script src="features.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
